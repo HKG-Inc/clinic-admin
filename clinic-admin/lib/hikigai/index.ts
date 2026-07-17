@@ -7,6 +7,11 @@ export {
 } from "./config";
 export { invokeAgent } from "./client";
 export { buildIdexxMcpConnector, IDEXX_MCP_CONNECTOR_NAME } from "./connectors";
+export {
+  callIdexxMcpTool,
+  getAppointmentsForToday,
+  getDoctors,
+} from "./idexx-mcp";
 export { HikigaiApiError } from "./errors";
 export {
   getAccessToken,
@@ -25,7 +30,11 @@ export {
   listEndUserCredentials,
   revokeEndUserCredential,
 } from "./credentials";
-export { fetchClinicAppointments, mapIdexxAppointmentsToVisits } from "./appointments";
+export {
+  fetchClinicAppointments,
+  fetchClinicDoctors,
+  mapIdexxAppointmentsToVisits,
+} from "./appointments";
 export type {
   IdentityUser,
   IdentityUserWithBadge,

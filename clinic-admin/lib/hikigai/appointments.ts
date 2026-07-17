@@ -1,9 +1,6 @@
 import type { Visit } from "@/lib/types";
-import { buildIdexxMcpConnector } from "./connectors";
-import { invokeAgent } from "./client";
-import { getHikigaiConfig } from "./config";
 import { HikigaiApiError } from "./errors";
-import type { ClinicalDecisionSupportInput, ClinicalDecisionSupportOutput } from "./types";
+import { getAppointmentsForToday, getDoctors } from "./idexx-mcp";
 
 /** IDEXX site ID for appointment lookups. */
 const IDEXX_SITE_ID = 1;
@@ -48,37 +45,6 @@ function parseJsonString<T>(raw: string | undefined | null): T | null {
   }
 }
 
-function parseAgentOutput(content: unknown): ClinicalDecisionSupportOutput | null {
-  if (!content) return null;
-
-  if (typeof content === "object" && content !== null) {
-    const record = content as Record<string, unknown>;
-    if (
-      typeof record.appointments_for_today === "string" ||
-      typeof record.doctors === "string"
-    ) {
-      return {
-        doctors: String(record.doctors ?? ""),
-        appointments_for_today: String(record.appointments_for_today ?? ""),
-      };
-    }
-    if (record.output && typeof record.output === "object") {
-      return record.output as ClinicalDecisionSupportOutput;
-    }
-  }
-
-  if (typeof content === "string") {
-    const parsed = parseJsonString<ClinicalDecisionSupportOutput | { output: ClinicalDecisionSupportOutput }>(
-      content,
-    );
-    if (!parsed) return null;
-    if ("output" in parsed && parsed.output) return parsed.output;
-    if ("appointments_for_today" in parsed) return parsed;
-  }
-
-  return null;
-}
-
 function formatAppointmentTime(iso?: string): string {
   if (!iso) return "—";
   const date = new Date(iso);
@@ -106,6 +72,47 @@ function formatVeterinarian(resource?: IdexxAppointment["resource"]): string {
   return name || "—";
 }
 
+function todayIsoDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function normalizeAppointmentsPayload(payload: unknown): IdexxAppointment[] {
+  if (!payload) return [];
+
+  if (typeof payload === "string") {
+    const parsed = parseJsonString<IdexxAppointmentsPayload | IdexxAppointment[]>(payload);
+    return normalizeAppointmentsPayload(parsed);
+  }
+
+  if (Array.isArray(payload)) {
+    return payload as IdexxAppointment[];
+  }
+
+  if (typeof payload === "object") {
+    const record = payload as Record<string, unknown>;
+
+    // Same shape previously returned via clinic-agent: { response: [...] }
+    if (Array.isArray(record.response)) {
+      return record.response as IdexxAppointment[];
+    }
+
+    // Some MCP wrappers nest under data / appointments / result
+    const nested = record.data ?? record.appointments ?? record.result;
+    if (nested !== undefined) {
+      return normalizeAppointmentsPayload(nested);
+    }
+
+    // Agent-era field that may still appear as a JSON string
+    if (typeof record.appointments_for_today === "string") {
+      return normalizeAppointmentsPayload(record.appointments_for_today);
+    }
+  }
+
+  throw new HikigaiApiError(
+    `Unexpected get_appointments_for_today payload: ${JSON.stringify(payload).slice(0, 200)}`,
+  );
+}
+
 export function mapIdexxAppointmentsToVisits(appointments: IdexxAppointment[]): Visit[] {
   return appointments.map((apt, index) => ({
     id: apt.pimsId ?? apt.pimsIdentifier ?? `apt-${index}`,
@@ -119,31 +126,14 @@ export function mapIdexxAppointmentsToVisits(appointments: IdexxAppointment[]): 
   }));
 }
 
+/** Fetch today's clinic appointments via IDEXX MCP `get_appointments_for_today`. */
 export async function fetchClinicAppointments(date?: string): Promise<Visit[]> {
-  const { appointmentsAgentSlug } = getHikigaiConfig();
-  const input: ClinicalDecisionSupportInput = { site_id: IDEXX_SITE_ID };
-  if (date) input.date = date;
-
-  const response = await invokeAgent<
-    ClinicalDecisionSupportInput,
-    string | ClinicalDecisionSupportOutput
-  >(appointmentsAgentSlug, input, {
-    timeout: 300,
-    connectors: buildIdexxMcpConnector(),
-  });
-
-  const output = parseAgentOutput(response.content);
-  if (!output?.appointments_for_today) {
-    const preview =
-      typeof response.content === "string"
-        ? response.content.slice(0, 200)
-        : JSON.stringify(response.content)?.slice(0, 200);
-    throw new HikigaiApiError(
-      `${appointmentsAgentSlug} agent returned no appointments_for_today${preview ? `: ${preview}` : ""}`,
-    );
-  }
-
-  const payload = parseJsonString<IdexxAppointmentsPayload>(output.appointments_for_today);
-  const appointments = payload?.response ?? [];
+  const payload = await getAppointmentsForToday(IDEXX_SITE_ID, date ?? todayIsoDate());
+  const appointments = normalizeAppointmentsPayload(payload);
   return mapIdexxAppointmentsToVisits(appointments);
+}
+
+/** Fetch doctors via IDEXX MCP `get_doctors`. */
+export async function fetchClinicDoctors(siteId: number = IDEXX_SITE_ID): Promise<unknown> {
+  return getDoctors(siteId);
 }

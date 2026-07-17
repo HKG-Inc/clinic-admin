@@ -1,7 +1,6 @@
 const DEFAULT_PLATFORM_URL = "https://hikigaiplatform.io";
 const DEFAULT_API_BASE = "https://backend.hikigaiplatform.io";
 const DEFAULT_APPOINTMENTS_AGENT_SLUG = "clinic-agent";
-const DEFAULT_IDEXX_MCP_CLOUDFRONT = "https://d3lzkl3r2m6rut.cloudfront.net";
 const DEFAULT_TIMEOUT_SEC = 300;
 
 function resolvePlatformUrl(): string {
@@ -22,12 +21,12 @@ function resolveApiBaseUrl(): string {
   return DEFAULT_API_BASE;
 }
 
-function resolveIdexxMcpUrl(projectId: string): string {
+function resolveIdexxMcpUrl(_projectId: string): string {
   const explicit = process.env.HIKIGAI_IDEXX_MCP_URL?.trim();
   if (explicit) return explicit.replace(/\/$/, "");
 
-  const shortId = projectId.split("-")[0];
-  return `${DEFAULT_IDEXX_MCP_CLOUDFRONT}/idexx-mcp-server-${shortId}/mcp`;
+  // Shared IDEXX MCP connector host (project auth is via apiKey + projectId query params).
+  return "https://idexx-mcp-server-32fd7b0b.connectors.hikigaiplatform.io/mcp";
 }
 
 function resolveAppointmentsAgentSlug(): string {

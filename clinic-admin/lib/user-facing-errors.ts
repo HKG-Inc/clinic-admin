@@ -101,6 +101,10 @@ export function sanitizeApiErrorMessage(
     return defaultMessage;
   }
 
+  if (trimmed.includes("appointments_for_today") || trimmed.includes("get_appointments_for_today")) {
+    return defaultMessage;
+  }
+
   if (trimmed.length <= 120 && !trimmed.includes("http")) {
     return trimmed;
   }
