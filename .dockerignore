@@ -1,0 +1,23 @@
+# Build context for: cd clinic-admin && docker build -f Dockerfile ..
+
+**/.git
+**/.gitignore
+**/.DS_Store
+**/*.md
+**/docs
+
+# Dependencies and build output
+**/node_modules
+**/.next
+**/out
+**/dist
+**/coverage
+**/tsconfig.tsbuildinfo
+
+# Secrets — inject at runtime via platform / ECS task env
+**/.env
+**/.env.*
+!**/.env.example
+
+# Auth zone is a separate deployable app
+auth-zone/
