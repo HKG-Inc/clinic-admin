@@ -21,12 +21,14 @@ function resolveApiBaseUrl(): string {
   return DEFAULT_API_BASE;
 }
 
-function resolveIdexxMcpUrl(_projectId: string): string {
+function resolveIdexxMcpUrl(projectId: string): string {
   const explicit = process.env.HIKIGAI_IDEXX_MCP_URL?.trim();
   if (explicit) return explicit.replace(/\/$/, "");
 
-  // Shared IDEXX MCP connector host (project auth is via apiKey + projectId query params).
-  return "https://idexx-mcp-server-32fd7b0b.connectors.hikigaiplatform.io/mcp";
+  // Host segment matches the Hikigai project that owns the connector
+  // (Marketplace: https://idexx-mcp-server-<shortId>.connectors.hikigaiplatform.io/mcp/).
+  const shortId = projectId.split("-")[0];
+  return `https://idexx-mcp-server-${shortId}.connectors.hikigaiplatform.io/mcp`;
 }
 
 function resolveAppointmentsAgentSlug(): string {
