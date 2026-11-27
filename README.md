@@ -43,7 +43,17 @@ Set these in each zone (or in the platform Environment tab per app):
 | `HIKIGAI_API_BASE_URL` | clinic-admin | API host (default `https://backend.hikigaiplatform.io`) |
 | `HIKIGAI_BADGES_API_KEY` | clinic-admin | Separate API key for QR badge / Identity user management |
 | `HIKIGAI_BADGES_PROJECT_ID` | clinic-admin | Project ID for badge Identity pool (e.g. `8cfdec39-d728-4f2b-b9ca-99bc02b5ab3a`) |
-| `HIKIGAI_BADGES_APP_ID` | clinic-admin | App ID for badge issuance (e.g. `bc10f7fa-729d-4624-ba71-9899d02d17cc`) |
+| `HIKIGAI_BADGES_APP_ID` | clinic-admin | App ID for badge issuance |
+| `HIKIGAI_APPOINTMENTS_AGENT_SLUG` | clinic-admin | Agent slug used for appointments (default `clinic-agent`) |
+| `HIKIGAI_DEFAULT_TIMEOUT_SEC` | clinic-admin | Default platform request timeout in seconds (e.g. `300`) |
+| `HIKIGAI_IDEXX_MCP_URL`, `HIKIGAI_IDEXX_API_KEY`, `HIKIGAI_IDEXX_PROJECT_ID` | clinic-admin | IDEXX MCP URL override and optional separate IDEXX project credentials |
+| `NEXT_PUBLIC_MAIN_APP_URL`, `NEXT_PUBLIC_OAUTH_REDIRECT_SIGN_IN`, `NEXT_PUBLIC_OAUTH_REDIRECT_SIGN_OUT` | auth-zone / clinic-admin | Live clinic-admin URL and Cognito OAuth redirect URLs |
+| `NEXT_PUBLIC_AUTH_BYPASS` | clinic-admin | Optional dev flag to bypass auth checks locally |
+
+## Docker & recent changes
+
+- Added `clinic-admin/Dockerfile` and `.dockerignore` for containerized deployment.
+- Updated IDEXX MCP URL resolution (`92d34fa`), signup API route & clinician onboarding (`e33128b`), appointment error handling (`01e7256`), and badge API integration (`b8aaa29`).
 
 ## Reference
 
